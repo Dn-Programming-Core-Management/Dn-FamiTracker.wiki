@@ -1,6 +1,6 @@
 # Tempo
 
-- Last updated: 2026-04-09
+- Last updated: 2026-05-26
 
 FamiTracker's tempo system is ticked upon every engine tick.
 
@@ -17,6 +17,39 @@ Some NSF players do not support changing the engine speed, being at a fixed 60/5
 Accurate VSync-based engine speed was later added in FT 0.5.0 beta 10, where the tempo system was overhauled to use microsecond-based Engine speed instead of integer Hertz.
 
 The tempo system uses a timer with three parts: the Accumulator, the Remainder (Modulus), and the Decrement. This allows any errors in timing to cancel out over time, although when using tempo values that result in a non-integer Tick Speed, the unevenness in tempo ("tempo aliasing") might be audible.
+
+## Calculating Tempo
+
+Due to the accumulator-based timers, these equations are only an approximation. The actual BPM may fluctuate from row to row.
+
+$$
+\begin{align}
+	\text{Engine Speed Divider}&=\text{Engine Speed (Hz)} \times 60\\
+	\text{Unfixed Tick Speed}&=\text{Engine Speed Divider}\div\text{Module Tempo}\div24\times\text{Tick Speed}\\
+	\text{Fixed Tempo BPM}&=\text{Engine Speed Divider}\div4\div\text{Tick Speed}\\
+	\text{Unfixed Tempo BPM}&={6\times\text{Module Tempo}}\div{\text{Tick Speed}}\\
+\end{align}
+$$
+
+### Unfixed Tempo BPM solution
+
+The unfixed tempo mode will *approximate the target BPM as best as it can*, regardless of engine speed.
+
+The final tempo will be equivalent to the Module Tempo, as long as the Tick Speed is set to 6.
+
+$$
+\begin{align}
+	\text{Unfixed Tempo BPM}&=\text{Engine Speed Divider}\div4\div\text{Unfixed Tick Speed}\\
+	&=\text{Engine Speed Divider}\div4\div(\text{Engine Speed Divider}\div\text{Module Tempo}\div24\times\text{Tick Speed})\\
+	&=\frac{\text{Engine Speed Divider}\div4}{\text{Engine Speed Divider}\div\text{Module Tempo}\div24\times\text{Tick Speed}}\\
+	&=\frac{\frac{\text{Engine Speed Divider}}4}{\frac{\frac{\text{Engine Speed Divider}}{\text{Module Tempo}}}{24}\times\text{Tick Speed}}\\
+	&={\frac{\text{Engine Speed Divider}}{\cancel{4}}}\times \frac{\cancel{24}}{\frac{\text{Engine Speed Divider}\times\text{Tick Speed}}{\text{Module Tempo}}}\\
+	&=\frac{\text{Engine Speed Divider}\times 6}{\frac{\text{Engine Speed Divider}\times\text{Tick Speed}}{\text{Module Tempo}}}\\
+	&=\frac{\cancel{\text{Engine Speed Divider}}\times 6}1\times{\frac{\text{Module Tempo}}{\cancel{\text{Engine Speed Divider}}\times\text{Tick Speed}}}\\
+	&=\frac{6\times\text{Module Tempo}}{\text{Tick Speed}}\\
+	&\boxed{={6\times\text{Module Tempo}}\div{\text{Tick Speed}}}\\
+\end{align}
+$$
 
 ## Tracker
 
@@ -48,8 +81,8 @@ The tempo is then updated during each playback tick in `CSoundGen::OnIdle()`:
 	- `CheckControl()` (not relevant, handles pattern jumping)
 	- If Accumulator is <= to 0
 		- If Module Tempo is nonzero, increment Accumulator with Tick Speed subtracted with Remainder
-		- Else, increment Accumulator with Engine Speed multiplied by 60, subtracted with Remainder
-		- C++ pseudocode: `Accumulator += (Module_Tempo ? 60 * EngineSpeed : Tick_Speed) - Remainder;`
+		- Else, increment Accumulator with Engine Speed multiplied by 60 (i.e. the Engine Speed Divider), subtracted with Remainder
+		- C++ pseudocode: `Accumulator += (Module_Tempo ? EngineSpeedDivider : Tick_Speed) - Remainder;`
 	- Decrement Accumulator with Decrement
 
 ## NSF Driver
@@ -62,7 +95,7 @@ See [The NSF driver update sequence](NSF-driver-update-sequence.md) to see the e
 
 The tempo is initialized:
 - `ft_load_song`
-	- Get Engine Speed Divider (3600) and store in `var_Tempo_Dec`
+	- Get Engine Speed Divider (usually set to 3600) and store in `var_Tempo_Dec`
 	- `ft_load_track`
 		- Load Groove Index and Groove Position
 		- Load track Module Tempo and Tick Speed
