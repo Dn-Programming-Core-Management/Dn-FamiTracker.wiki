@@ -30,6 +30,10 @@ $$
 	\text{Unfixed Tick Speed}&=\text{Engine Speed Divider}\div\text{Module Tempo}\div24\times\text{Tick Speed}\\
 	\text{Fixed Tempo BPM}&=\text{Engine Speed Divider}\div4\div\text{Tick Speed}\\
 	\text{Unfixed Tempo BPM}&={6\times\text{Module Tempo}}\div{\text{Tick Speed}}\\
+	\text{Where:}\\
+		\text{Engine Speed (Hz)}&=\text{Rate of driver calls per second, in Hertz (default: 60 Hz)}\\
+		\text{Module Tempo}&=\text{Target tempo (default: 150)}\\
+		\text{Tick Speed}&=\text{Average ticks per row (default: 6)}\\
 \end{align}
 $$
 
