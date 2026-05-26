@@ -22,6 +22,8 @@ The tempo system uses a timer with three parts: the Accumulator, the Remainder (
 
 Due to the accumulator-based timers, these equations are only an approximation. The actual BPM may fluctuate from row to row.
 
+To obtain the tick speed of a groove, take the average of all `Fxx` entries in a given groove. For example, the tick speed of a groove `6, 7` is `6.5`.
+
 $$
 \begin{align}
 	\text{Engine Speed Divider}&=\text{Engine Speed (Hz)} \times 60\\
