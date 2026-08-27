@@ -1,6 +1,6 @@
 # Tempo
 
-- Last updated: 2026-08-26
+- Last updated: 2026-08-27
 
 ---
 
@@ -58,7 +58,7 @@ $$
 
 Why is the module tempo being divided by 24?
 
-In older trackers such as Fasttracker 2, the tempo system does not use any floating point precision, instead using an accumulator-based timing system. As there are 4 rows per beat, and 6 ticks per row, the system operated on tempo units of $6\times4=24$ ticks per second.^[https://wiki.openmpt.org/Manual:_Song_Properties#Classic_Tempo_Mode]
+In older trackers such as Fasttracker 2, the tempo system does not use any floating point precision, instead using an accumulator-based timing system. As there are 4 rows per beat, and 6 ticks per row, the system operated on tempo units of $6\times4=24$ ticks per second.[^1]
 
 This means for a default speed of 6 ticks per row, at a tick rate of 60Hz/50Hz (video framerate) and 4 rows per quarter note beat:
 
@@ -82,7 +82,7 @@ In the program however, tempo is calculated with an unsigned integer accumulator
 Let's take for example this pseudocode:
 
 ```cpp
-uint8_t Module_Tempo = 145;
+uint8_t Module_Tempo = 151;
 uint8_t Tick_Speed = 5;
 uint8_t Engine_Speed = 60;
 ```
@@ -92,8 +92,8 @@ The Region Speed Divider, Accumulator, Decrement, and Remainder are initialized 
 ```cpp
 int16_t Engine_Speed_Divider = Engine_Speed * 60;
 int16_t Accumulator = 0;
-int16_t Decrement = Module_Tempo * 24 / Tick_Speed; // 696
-int16_t Remainder = Module_Tempo * 24 % Tick_Speed; // 0
+int16_t Decrement = Module_Tempo * 24 / Tick_Speed; // 724
+int16_t Remainder = Module_Tempo * 24 % Tick_Speed; // 4
 ```
 
 The Engine Speed Divider is truncated due to its integer data type, though as of writing, microsecond-based engine speed has not been implemented yet.
@@ -104,28 +104,215 @@ Upon each tick, if the Accumulator is negative or zero, it is reset:
 
 ```cpp
 if (Accumulator <= 0)
-	Accumulator += Engine_Speed_Divider - Remainder; // 3600 - 0
+	Accumulator += Engine_Speed_Divider - Remainder; // 3600 - 4
 ```
 
 It is also decremented upon every engine tick:
 
 ```cpp
-Accumulator -= Decrement; // - 696
+Accumulator -= Decrement; // - 724
 ```
 
 This algorithm approximates the equation earlier of $\text{Unfixed Tick Speed}$, but with a slightly different form as $\text{Engine Speed Divider}\div(\text{Module Tempo}\times24\div\text{Tick Speed})$.
 
-Due to the integer types being used, there is a running error that accumulates over time, corrected by the decrement upon reset, and can produce long groove sequences. In this case, A Module Tempo of 145 BPM, a tick speed  of 5 ticks per row, and an Engine Speed of 60Hz will yield a groove length of 29 entries:
+Due to the integer types being used, there is a running error that accumulates over time, corrected by the decrement upon reset, and can produce long groove sequences. In this case, A Module Tempo of 151 BPM, a tick speed of 5 ticks per row, and an Engine Speed of 60Hz will yield a groove length of 181 entries:
 
+<details>
+
+<summary>Table of simulated ticks per row</summary>
+
+```plaintext
+row count       ticks per row   accumulator before reset
+0               5               -24
+1               5               -48
+2               5               -72
+3               5               -96
+4               5               -120
+5               5               -144
+6               5               -168
+7               5               -192
+8               5               -216
+9               5               -240
+10              5               -264
+11              5               -288
+12              5               -312
+13              5               -336
+14              5               -360
+15              5               -384
+16              5               -408
+17              5               -432
+18              5               -456
+19              5               -480
+20              5               -504
+21              5               -528
+22              5               -552
+23              5               -576
+24              5               -600
+25              5               -624
+26              5               -648
+27              5               -672
+28              5               -696
+29              5               -720
+30              4               -20
+31              5               -44
+32              5               -68
+33              5               -92
+34              5               -116
+35              5               -140
+36              5               -164
+37              5               -188
+38              5               -212
+39              5               -236
+40              5               -260
+41              5               -284
+42              5               -308
+43              5               -332
+44              5               -356
+45              5               -380
+46              5               -404
+47              5               -428
+48              5               -452
+49              5               -476
+50              5               -500
+51              5               -524
+52              5               -548
+53              5               -572
+54              5               -596
+55              5               -620
+56              5               -644
+57              5               -668
+58              5               -692
+59              5               -716
+60              4               -16
+61              5               -40
+62              5               -64
+63              5               -88
+64              5               -112
+65              5               -136
+66              5               -160
+67              5               -184
+68              5               -208
+69              5               -232
+70              5               -256
+71              5               -280
+72              5               -304
+73              5               -328
+74              5               -352
+75              5               -376
+76              5               -400
+77              5               -424
+78              5               -448
+79              5               -472
+80              5               -496
+81              5               -520
+82              5               -544
+83              5               -568
+84              5               -592
+85              5               -616
+86              5               -640
+87              5               -664
+88              5               -688
+89              5               -712
+90              4               -12
+91              5               -36
+92              5               -60
+93              5               -84
+94              5               -108
+95              5               -132
+96              5               -156
+97              5               -180
+98              5               -204
+99              5               -228
+100             5               -252
+101             5               -276
+102             5               -300
+103             5               -324
+104             5               -348
+105             5               -372
+106             5               -396
+107             5               -420
+108             5               -444
+109             5               -468
+110             5               -492
+111             5               -516
+112             5               -540
+113             5               -564
+114             5               -588
+115             5               -612
+116             5               -636
+117             5               -660
+118             5               -684
+119             5               -708
+120             4               -8
+121             5               -32
+122             5               -56
+123             5               -80
+124             5               -104
+125             5               -128
+126             5               -152
+127             5               -176
+128             5               -200
+129             5               -224
+130             5               -248
+131             5               -272
+132             5               -296
+133             5               -320
+134             5               -344
+135             5               -368
+136             5               -392
+137             5               -416
+138             5               -440
+139             5               -464
+140             5               -488
+141             5               -512
+142             5               -536
+143             5               -560
+144             5               -584
+145             5               -608
+146             5               -632
+147             5               -656
+148             5               -680
+149             5               -704
+150             4               -4
+151             5               -28
+152             5               -52
+153             5               -76
+154             5               -100
+155             5               -124
+156             5               -148
+157             5               -172
+158             5               -196
+159             5               -220
+160             5               -244
+161             5               -268
+162             5               -292
+163             5               -316
+164             5               -340
+165             5               -364
+166             5               -388
+167             5               -412
+168             5               -436
+169             5               -460
+170             5               -484
+171             5               -508
+172             5               -532
+173             5               -556
+174             5               -580
+175             5               -604
+176             5               -628
+177             5               -652
+178             5               -676
+179             5               -700
+180             4               0
 ```
-6, 5, 5 ,5, 5, 6, 5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5
-```
+
+</details>
 
  *TODO: Provide an equation*
 
 Note that there is also further audio sample deviance in the tracker sound driver itself (`blip_buffer`). Currently it is unknown where the source of this sample deviance originates.
 
-## FT's average BPM
+### FT's average BPM
 
 The algorithm for calculating the average BPM in a module is in `CSoundGen::GetAverageBPM()`:
 
@@ -157,7 +344,7 @@ $$
  
 However, this just cancels out the tick count per row, leaving the ideal BPM to be averaged. This therefore does not calculate the real BPM based on average tick speed.
 
-## Row highlights
+### Row highlights
 
 The row highlights of a module affects the resulting displayed tempo in the tracker's status bar. The default values of 6 ticks per row and 150 beats per minute have an implicit assumed 4 rows per beat, which correspondingly is the default 1st row highlight value. The 2nd row highlight value does not affect the tempo calculation and only merely serves to additionally mark where a measure ends.
 
@@ -253,3 +440,5 @@ Upon every engine tick:
 - Then, clock the tempo accumulator
 	- Calculate speed counter (see above for algorithm)
 	- Then Accumulator -= Decrement
+
+[^1]: https://wiki.openmpt.org/Manual:_Song_Properties#Classic_Tempo_Mode
