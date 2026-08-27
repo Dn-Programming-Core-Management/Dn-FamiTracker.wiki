@@ -308,6 +308,8 @@ row count       ticks per row   accumulator before reset
 
 </details>
 
+The table was generated using a Python implementation of FT's algorithm. It is under the GPL 2.0 license due to it heavily referencing FT's tracker code. [`tempo_simulation.py`](tempo_simulation.py)
+
  *TODO: Provide an equation*
 
 Note that there is also further audio sample deviance in the tracker sound driver itself (`blip_buffer`). Currently it is unknown where the source of this sample deviance originates.
